@@ -14,7 +14,7 @@ interface TimelineProps {
 
 const PX_PER_DAY = 24; const ROW_HEIGHT = 40; const LEFT_COL_MIN = 100; const LEFT_COL_MAX = 320; const LEFT_COL_PADDING = 36; const HEADER_HEIGHT = 64;
 const TRIP_BAR_H = ROW_HEIGHT - 12; const TRAVEL_BAR_H = Math.round(TRIP_BAR_H * 0.95); const BAR_BOTTOM = ROW_HEIGHT - 4; // общая нижняя базовая линия плашек командировок/услуг/дороги (8+28=36, 6+30=36)
-const TRAVEL_BAR_BG = "linear-gradient(135deg, #334155, #0f172a)"; const TRAVEL_BAR_BG_HOVER = "linear-gradient(135deg, #475569, #1e293b)"; const TRAVEL_BAR_SHADOW = "0 2px 8px rgba(15,23,42,0.35), inset 0 1px 0 rgba(255,255,255,0.14)"; const TRAVEL_BAR_SHADOW_HOVER = "0 3px 12px rgba(15,23,42,0.5), inset 0 1px 0 rgba(255,255,255,0.2)";
+const TRAVEL_BAR_BG = "linear-gradient(135deg, #f1f5f9, #cbd5e1)"; const TRAVEL_BAR_BG_HOVER = "linear-gradient(135deg, #e2e8f0, #b8c4d4)"; const TRAVEL_BAR_SHADOW = "0 2px 8px rgba(100,116,139,0.28), inset 0 1px 0 rgba(255,255,255,0.85)"; const TRAVEL_BAR_SHADOW_HOVER = "0 3px 12px rgba(100,116,139,0.45), inset 0 1px 0 rgba(255,255,255,0.9)";
 const TRIP_BAR_COLOR = "#2563eb"; const TRIP_BAR_HOVER = "#1d4ed8"; const MARKER_START_COLOR = "#16a34a"; const MARKER_END_COLOR = "#dc2626";
 const BG = "#f0eeeb"; const CARD_BG = "rgba(255,255,255,0.98)"; const BORDER = "rgba(0,0,0,0.06)"; const TEXT_DIM = "#5a5a72"; const TEXT_BRIGHT = "#1a1a2e";
 const ARCHIVED_BG = "rgba(245,158,11,0.06)"; const VACATION_GLASS = "rgba(245, 158, 11, 0.25)"; const TRAINING_BAR_COLOR = "#8b5cf6";
@@ -124,11 +124,11 @@ function TravelRocket() {
       <circle className="tsa-spark" cx="5.4" cy="16.5" r="0.7" fill="#fbbf24" />
       <circle className="tsa-spark2" cx="8.6" cy="17" r="0.6" fill="#fde68a" />
       {/* Корпус ракеты */}
-      <path d="M7 0.6 C9.3 2.6 9.9 5.2 9.9 8 L9.9 11.2 L4.1 11.2 L4.1 8 C4.1 5.2 4.7 2.6 7 0.6 Z" fill="#f8fafc" stroke="rgba(15,23,42,0.4)" strokeWidth="0.5" />
-      <path d="M4.1 8.4 L1.6 12.6 L4.1 11.4 Z" fill="#cbd5e1" />
-      <path d="M9.9 8.4 L12.4 12.6 L9.9 11.4 Z" fill="#cbd5e1" />
-      <circle cx="7" cy="6.4" r="1.7" fill="#38bdf8" stroke="#eef2ff" strokeWidth="0.8" />
-      <rect x="5.3" y="11.2" width="3.4" height="1.6" rx="0.5" fill="#64748b" />
+      <path d="M7 0.6 C9.3 2.6 9.9 5.2 9.9 8 L9.9 11.2 L4.1 11.2 L4.1 8 C4.1 5.2 4.7 2.6 7 0.6 Z" fill="#475569" stroke="rgba(15,23,42,0.55)" strokeWidth="0.5" />
+      <path d="M4.1 8.4 L1.6 12.6 L4.1 11.4 Z" fill="#334155" />
+      <path d="M9.9 8.4 L12.4 12.6 L9.9 11.4 Z" fill="#334155" />
+      <circle cx="7" cy="6.4" r="1.7" fill="#38bdf8" stroke="#e2e8f0" strokeWidth="0.8" />
+      <rect x="5.3" y="11.2" width="3.4" height="1.6" rx="0.5" fill="#1e293b" />
     </svg>
   );
 }
@@ -308,6 +308,7 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
             return (
               <div key={`sp-glass-${pi}`} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, pointerEvents: "none", zIndex: 2 }}>
                 <div
+                  data-testid="service-bar"
                   onClick={() => { setSpTooltip(null); if (onEditServicePeriod) onEditServicePeriod(obj.id); }}
                   style={{ position: "absolute", top: 6, left: Math.max(startLeft, 0), width: Math.max(width - 2, PX_PER_DAY), height: ROW_HEIGHT - 10, background: "rgba(37,99,235,0.12)", backdropFilter: "blur(2px)", WebkitBackdropFilter: "blur(2px)", border: "1px solid rgba(37,99,235,0.25)", borderRadius: 4, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.3)", cursor: "pointer", pointerEvents: "auto", transition: "all 0.15s ease" }}
                   onMouseEnter={(e) => { (e.currentTarget).style.background = "rgba(37,99,235,0.22)"; (e.currentTarget).style.borderColor = "rgba(37,99,235,0.5)"; const rect = (e.currentTarget as HTMLElement).getBoundingClientRect(); const estH = 90 + objPeriods.length * 26; const top = Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - estH - 8)); const left = Math.max(8, Math.min(rect.left, window.innerWidth - 390)); setSpTooltip({ obj, index: pi, top, left }); }}
@@ -321,13 +322,13 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
           {tripBars.map((tb, ti) => {
             const displayName = tb.names.length <= 3 ? tb.names.join(", ") : `${tb.names.slice(0, 2).join(", ")} +${tb.names.length - 2}`;
             return (
-              <button key={`trip-${ti}`} onClick={() => handleTripClick(tb.trip)} style={{ position: "absolute", top: 8, left: tb.left, width: Math.max(tb.width - 2, PX_PER_DAY - 2), height: TRIP_BAR_H, background: TRIP_BAR_COLOR, border: "none", borderRadius: 5, color: "#fff", fontSize: 11, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", overflow: "hidden", boxShadow: `0 2px 4px ${TRIP_BAR_COLOR}30`, transition: "all 0.15s ease", zIndex: 4 }} onMouseEnter={(e) => { (e.currentTarget).style.background = TRIP_BAR_HOVER; (e.currentTarget).style.transform = "scale(1.02)"; (e.currentTarget).style.zIndex = "10"; }} onMouseLeave={(e) => { (e.currentTarget).style.background = TRIP_BAR_COLOR; (e.currentTarget).style.transform = "scale(1)"; (e.currentTarget).style.zIndex = "4"; }} title={"Командировка: " + formatDateRangeFull(tb.trip.start, tb.trip.end) + (tb.trip.travelPeriods && tb.trip.travelPeriods.length > 0 ? "\n🚀 В дороге: " + tb.trip.travelPeriods.map(tp => { const days = diffDays(parseDate(tp.start), parseDate(tp.end)) + 1; return `${formatDateRangeFull(tp.start, tp.end)} (${days} ${pluralDays(days)})`; }).join("; ") : "")}>
+              <button key={`trip-${ti}`} data-testid="trip-bar" onClick={() => handleTripClick(tb.trip)} style={{ position: "absolute", top: 8, left: tb.left, width: Math.max(tb.width - 2, PX_PER_DAY - 2), height: TRIP_BAR_H, background: TRIP_BAR_COLOR, border: "none", borderRadius: 5, color: "#fff", fontSize: 11, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", overflow: "hidden", boxShadow: `0 2px 4px ${TRIP_BAR_COLOR}30`, transition: "all 0.15s ease", zIndex: 4 }} onMouseEnter={(e) => { (e.currentTarget).style.background = TRIP_BAR_HOVER; (e.currentTarget).style.transform = "scale(1.02)"; (e.currentTarget).style.zIndex = "10"; }} onMouseLeave={(e) => { (e.currentTarget).style.background = TRIP_BAR_COLOR; (e.currentTarget).style.transform = "scale(1)"; (e.currentTarget).style.zIndex = "4"; }} title={"Командировка: " + formatDateRangeFull(tb.trip.start, tb.trip.end) + (tb.trip.travelPeriods && tb.trip.travelPeriods.length > 0 ? "\n🚀 В дороге: " + tb.trip.travelPeriods.map(tp => { const days = diffDays(parseDate(tp.start), parseDate(tp.end)) + 1; return `${formatDateRangeFull(tp.start, tp.end)} (${days} ${pluralDays(days)})`; }).join("; ") : "")}>
                 <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{displayName}</span>
               </button>
             );
           })}
 
-          {/* === СЛОЙ 2b (z-5): Периоды в дороге (🚀) — в ОДНОЙ строке с командировками, выравнивание по НИЗУ плашек (общая база BAR_BOTTOM), непрозрачный графит «ночной старт», высота ~95% от плашки командировки === */}
+          {/* === СЛОЙ 2b (z-5): Периоды в дороге (🚀) — в ОДНОЙ строке с командировками, выравнивание по НИЗУ плашек (общая база BAR_BOTTOM), непрозрачный светло-серый градиент, высота ~95% от плашки командировки === */}
           {sortedTrips.flatMap((trip, ti) => (trip.travelPeriods || []).map((tp, tpi) => {
             const tpStart = parseDate(tp.start); const tpEnd = parseDate(tp.end);
             const left = diffDays(range.start, tpStart) * PX_PER_DAY;
@@ -335,9 +336,9 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
             if (left + width < 0 || left > totalWidth) return null;
             const days = diffDays(tpStart, tpEnd) + 1;
             return (
-              <div key={`travel-${ti}-${tpi}`} role="button" tabIndex={0}
+              <div key={`travel-${ti}-${tpi}`} role="button" tabIndex={0} data-testid="travel-bar"
                 onClick={() => handleTripClick(trip)}
-                style={{ position: "absolute", top: BAR_BOTTOM - TRAVEL_BAR_H, left: Math.max(left, 0), width: Math.max(width - 2, 16), height: TRAVEL_BAR_H, background: TRAVEL_BAR_BG, border: "1px solid #475569", borderRadius: 5, color: "#fff", fontSize: 11, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", textShadow: "0 1px 2px rgba(0,0,0,0.45)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 3, padding: 0, overflow: "hidden", boxShadow: TRAVEL_BAR_SHADOW, zIndex: 5, lineHeight: 1, transition: "all 0.15s ease" }}
+                style={{ position: "absolute", top: BAR_BOTTOM - TRAVEL_BAR_H, left: Math.max(left, 0), width: Math.max(width - 2, 16), height: TRAVEL_BAR_H, background: TRAVEL_BAR_BG, border: "1px solid #94a3b8", borderRadius: 5, color: "#334155", fontSize: 11, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", textShadow: "0 1px 0 rgba(255,255,255,0.7)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 3, padding: 0, overflow: "hidden", boxShadow: TRAVEL_BAR_SHADOW, zIndex: 5, lineHeight: 1, transition: "all 0.15s ease" }}
                 onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.background = TRAVEL_BAR_BG_HOVER; el.style.boxShadow = TRAVEL_BAR_SHADOW_HOVER; el.style.zIndex = "11"; }}
                 onMouseLeave={(e) => { const el = e.currentTarget as HTMLElement; el.style.background = TRAVEL_BAR_BG; el.style.boxShadow = TRAVEL_BAR_SHADOW; el.style.zIndex = "5"; }}
                 title={`🚀 В дороге: ${formatDateRangeFull(tp.start, tp.end)} (${days} ${pluralDays(days)})\nКлик — открыть командировку`}>
@@ -381,7 +382,7 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
             const trStart = parseDate(tr.start); const trEnd = parseDate(tr.end); const left = diffDays(range.start, trStart) * PX_PER_DAY; const width = (diffDays(trStart, trEnd) + 1) * PX_PER_DAY; const spec = specialists.find(s => s.id === tr.specialistId);
             if (left + width < 0 || left > totalWidth) return null;
             return (
-              <div key={tr.id} style={{ position: "absolute", top: 8, left: Math.max(left, 0), width: Math.max(width - 2, PX_PER_DAY), height: ROW_HEIGHT - 12, background: TRAINING_BAR_COLOR, border: "none", borderRadius: 5, color: "#fff", fontSize: 11, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", overflow: "hidden", boxShadow: `0 2px 4px ${TRAINING_BAR_COLOR}30`, zIndex: 4, opacity: 0.9, cursor: "pointer" }} title={`📚 ${spec?.name || tr.specialistId}: ${tr.title} (${formatDateRangeFull(tr.start, tr.end)}) — клик=редактировать, ПКМ=удалить`} onClick={() => { if (onEditTraining) onEditTraining(tr); }} onContextMenu={(e) => { e.preventDefault(); if (onDeleteTraining && confirm(`Удалить обучение «${tr.title}»?`)) onDeleteTraining(tr.id); }}>
+              <div key={tr.id} data-testid="training-bar" style={{ position: "absolute", top: 8, left: Math.max(left, 0), width: Math.max(width - 2, PX_PER_DAY), height: ROW_HEIGHT - 12, background: TRAINING_BAR_COLOR, border: "none", borderRadius: 5, color: "#fff", fontSize: 11, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", overflow: "hidden", boxShadow: `0 2px 4px ${TRAINING_BAR_COLOR}30`, zIndex: 4, opacity: 0.9, cursor: "pointer" }} title={`📚 ${spec?.name || tr.specialistId}: ${tr.title} (${formatDateRangeFull(tr.start, tr.end)}) — клик=редактировать, ПКМ=удалить`} onClick={() => { if (onEditTraining) onEditTraining(tr); }} onContextMenu={(e) => { e.preventDefault(); if (onDeleteTraining && confirm(`Удалить обучение «${tr.title}»?`)) onDeleteTraining(tr.id); }}>
                 <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>📚 {spec?.name || tr.specialistId}</span>
               </div>
             );
@@ -396,7 +397,7 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
             if (bar.left + bar.width < 0 || bar.left > totalWidth) return null;
             const opacity = bar.count > 1 ? 0.45 : 0.35;
             return (
-              <div key={`vac-bar-${bi}`} style={{ position: "absolute", top: 6, left: Math.max(bar.left, 0), width: Math.max(bar.width - 2, PX_PER_DAY), height: ROW_HEIGHT - 10, background: VACATION_GLASS, backdropFilter: bar.count > 1 ? "blur(8px)" : "blur(4px)", WebkitBackdropFilter: bar.count > 1 ? "blur(8px)" : "blur(4px)", border: `1px solid rgba(245, 158, 11, ${opacity})`, borderRadius: 6, color: "#92400e", fontSize: 11, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 6px", overflow: "hidden", boxShadow: bar.count > 1 ? "0 2px 12px rgba(245,158,11,0.15), inset 0 1px 0 rgba(255,255,255,0.3)" : "0 1px 4px rgba(245,158,11,0.1)", cursor: "pointer", zIndex: 4, transition: "all 0.15s ease" }} title={bar.count > 1 ? `🌴 ${bar.count} отпуска: ${bar.names.join(", ")} — клик=редактировать, ПКМ=удалить` : `🌴 ${bar.names[0]} — клик=редактировать, ПКМ=удалить`} onClick={() => { if (onEditVacation && vacations.length > 0) { const vac = vacations.find(v => { const vStart = parseDate(v.start); const vEnd = parseDate(v.end); return vStart >= bar.start && vStart <= bar.end; }); if (vac) onEditVacation(vac); } }} onContextMenu={(e) => { e.preventDefault(); if (onDeleteVacation && vacations.length > 0) { const vac = vacations.find(v => { const vStart = parseDate(v.start); return vStart >= bar.start; }); if (vac && confirm(`Удалить отпуск ${bar.names[0]}?`)) onDeleteVacation(vac.id); } }}>
+              <div key={`vac-bar-${bi}`} data-testid="vacation-bar" style={{ position: "absolute", top: 6, left: Math.max(bar.left, 0), width: Math.max(bar.width - 2, PX_PER_DAY), height: ROW_HEIGHT - 10, background: VACATION_GLASS, backdropFilter: bar.count > 1 ? "blur(8px)" : "blur(4px)", WebkitBackdropFilter: bar.count > 1 ? "blur(8px)" : "blur(4px)", border: `1px solid rgba(245, 158, 11, ${opacity})`, borderRadius: 6, color: "#92400e", fontSize: 11, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 6px", overflow: "hidden", boxShadow: bar.count > 1 ? "0 2px 12px rgba(245,158,11,0.15), inset 0 1px 0 rgba(255,255,255,0.3)" : "0 1px 4px rgba(245,158,11,0.1)", cursor: "pointer", zIndex: 4, transition: "all 0.15s ease" }} title={bar.count > 1 ? `🌴 ${bar.count} отпуска: ${bar.names.join(", ")} — клик=редактировать, ПКМ=удалить` : `🌴 ${bar.names[0]} — клик=редактировать, ПКМ=удалить`} onClick={() => { if (onEditVacation && vacations.length > 0) { const vac = vacations.find(v => { const vStart = parseDate(v.start); const vEnd = parseDate(v.end); return vStart >= bar.start && vStart <= bar.end; }); if (vac) onEditVacation(vac); } }} onContextMenu={(e) => { e.preventDefault(); if (onDeleteVacation && vacations.length > 0) { const vac = vacations.find(v => { const vStart = parseDate(v.start); return vStart >= bar.start; }); if (vac && confirm(`Удалить отпуск ${bar.names[0]}?`)) onDeleteVacation(vac.id); } }}>
                 <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{bar.count > 1 ? `🌴 ×${bar.count}` : "🌴"} {bar.names.length <= 2 ? bar.names.join(", ") : `${bar.names[0]} +${bar.names.length - 1}`}</span>
               </div>
             );

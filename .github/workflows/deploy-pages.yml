@@ -47,6 +47,12 @@ jobs:
           NEXT_PUBLIC_SITE_PASSWORD: grafik2026
         run: npm run build
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Smoke tests (regression gate before deploy)
+        run: npm run test:smoke
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
