@@ -13,8 +13,8 @@ interface TimelineProps {
 }
 
 const PX_PER_DAY = 24; const ROW_HEIGHT = 40; const LEFT_COL_MIN = 100; const LEFT_COL_MAX = 320; const LEFT_COL_PADDING = 36; const HEADER_HEIGHT = 64;
-const TRIP_BAR_H = ROW_HEIGHT - 12; const TRAVEL_BAR_H = Math.round(TRIP_BAR_H * 0.82); const BAR_BOTTOM = ROW_HEIGHT - 4; // общая нижняя базовая линия плашек командировок/услуг/дороги (8+28=36, 6+30=36)
-const TRAVEL_BAR_BG = "linear-gradient(135deg, rgba(139,92,246,0.55), rgba(79,70,229,0.45))"; const TRAVEL_BAR_BG_HOVER = "linear-gradient(135deg, rgba(139,92,246,0.8), rgba(79,70,229,0.7))"; const TRAVEL_BAR_SHADOW = "0 2px 10px rgba(99,102,241,0.35), inset 0 1px 0 rgba(255,255,255,0.4)"; const TRAVEL_BAR_SHADOW_HOVER = "0 3px 14px rgba(99,102,241,0.55), inset 0 1px 0 rgba(255,255,255,0.5)";
+const TRIP_BAR_H = ROW_HEIGHT - 12; const TRAVEL_BAR_H = Math.round(TRIP_BAR_H * 0.95); const BAR_BOTTOM = ROW_HEIGHT - 4; // общая нижняя базовая линия плашек командировок/услуг/дороги (8+28=36, 6+30=36)
+const TRAVEL_BAR_BG = "linear-gradient(135deg, #334155, #0f172a)"; const TRAVEL_BAR_BG_HOVER = "linear-gradient(135deg, #475569, #1e293b)"; const TRAVEL_BAR_SHADOW = "0 2px 8px rgba(15,23,42,0.35), inset 0 1px 0 rgba(255,255,255,0.14)"; const TRAVEL_BAR_SHADOW_HOVER = "0 3px 12px rgba(15,23,42,0.5), inset 0 1px 0 rgba(255,255,255,0.2)";
 const TRIP_BAR_COLOR = "#2563eb"; const TRIP_BAR_HOVER = "#1d4ed8"; const MARKER_START_COLOR = "#16a34a"; const MARKER_END_COLOR = "#dc2626";
 const BG = "#f0eeeb"; const CARD_BG = "rgba(255,255,255,0.98)"; const BORDER = "rgba(0,0,0,0.06)"; const TEXT_DIM = "#5a5a72"; const TEXT_BRIGHT = "#1a1a2e";
 const ARCHIVED_BG = "rgba(245,158,11,0.06)"; const VACATION_GLASS = "rgba(245, 158, 11, 0.25)"; const TRAINING_BAR_COLOR = "#8b5cf6";
@@ -106,7 +106,7 @@ function TravelRocket() {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const flameId = `tsaFlame${uid}`; const coreId = `tsaCore${uid}`;
   return (
-    <svg width="13" height="20" viewBox="0 0 14 22" fill="none" aria-hidden="true" style={{ flexShrink: 0, display: "block", overflow: "visible" }}>
+    <svg width="14" height="22" viewBox="0 0 14 22" fill="none" aria-hidden="true" style={{ flexShrink: 0, display: "block", overflow: "visible" }}>
       <defs>
         <linearGradient id={flameId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#fbbf24" />
@@ -124,11 +124,11 @@ function TravelRocket() {
       <circle className="tsa-spark" cx="5.4" cy="16.5" r="0.7" fill="#fbbf24" />
       <circle className="tsa-spark2" cx="8.6" cy="17" r="0.6" fill="#fde68a" />
       {/* Корпус ракеты */}
-      <path d="M7 0.6 C9.3 2.6 9.9 5.2 9.9 8 L9.9 11.2 L4.1 11.2 L4.1 8 C4.1 5.2 4.7 2.6 7 0.6 Z" fill="#f8fafc" stroke="rgba(49,46,129,0.35)" strokeWidth="0.5" />
-      <path d="M4.1 8.4 L1.6 12.6 L4.1 11.4 Z" fill="#c7d2fe" />
-      <path d="M9.9 8.4 L12.4 12.6 L9.9 11.4 Z" fill="#c7d2fe" />
-      <circle cx="7" cy="6.4" r="1.7" fill="#818cf8" stroke="#eef2ff" strokeWidth="0.8" />
-      <rect x="5.3" y="11.2" width="3.4" height="1.6" rx="0.5" fill="#6366f1" />
+      <path d="M7 0.6 C9.3 2.6 9.9 5.2 9.9 8 L9.9 11.2 L4.1 11.2 L4.1 8 C4.1 5.2 4.7 2.6 7 0.6 Z" fill="#f8fafc" stroke="rgba(15,23,42,0.4)" strokeWidth="0.5" />
+      <path d="M4.1 8.4 L1.6 12.6 L4.1 11.4 Z" fill="#cbd5e1" />
+      <path d="M9.9 8.4 L12.4 12.6 L9.9 11.4 Z" fill="#cbd5e1" />
+      <circle cx="7" cy="6.4" r="1.7" fill="#38bdf8" stroke="#eef2ff" strokeWidth="0.8" />
+      <rect x="5.3" y="11.2" width="3.4" height="1.6" rx="0.5" fill="#64748b" />
     </svg>
   );
 }
@@ -327,7 +327,7 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
             );
           })}
 
-          {/* === СЛОЙ 2b (z-5): Периоды в дороге (🚀) — в ОДНОЙ строке с командировками, выравнивание по НИЗУ плашек (общая база BAR_BOTTOM), полупрозрачное фиолетовое стекло, высота ~82% от плашки командировки === */}
+          {/* === СЛОЙ 2b (z-5): Периоды в дороге (🚀) — в ОДНОЙ строке с командировками, выравнивание по НИЗУ плашек (общая база BAR_BOTTOM), непрозрачный графит «ночной старт», высота ~95% от плашки командировки === */}
           {sortedTrips.flatMap((trip, ti) => (trip.travelPeriods || []).map((tp, tpi) => {
             const tpStart = parseDate(tp.start); const tpEnd = parseDate(tp.end);
             const left = diffDays(range.start, tpStart) * PX_PER_DAY;
@@ -337,7 +337,7 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
             return (
               <div key={`travel-${ti}-${tpi}`} role="button" tabIndex={0}
                 onClick={() => handleTripClick(trip)}
-                style={{ position: "absolute", top: BAR_BOTTOM - TRAVEL_BAR_H, left: Math.max(left, 0), width: Math.max(width - 2, 16), height: TRAVEL_BAR_H, background: TRAVEL_BAR_BG, backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)", border: "1px solid rgba(255,255,255,0.55)", borderRadius: 5, color: "#fff", fontSize: 10, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", textShadow: "0 1px 2px rgba(49,46,129,0.6)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 3, padding: 0, overflow: "hidden", boxShadow: TRAVEL_BAR_SHADOW, zIndex: 5, lineHeight: 1, transition: "all 0.15s ease" }}
+                style={{ position: "absolute", top: BAR_BOTTOM - TRAVEL_BAR_H, left: Math.max(left, 0), width: Math.max(width - 2, 16), height: TRAVEL_BAR_H, background: TRAVEL_BAR_BG, border: "1px solid #475569", borderRadius: 5, color: "#fff", fontSize: 11, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", textShadow: "0 1px 2px rgba(0,0,0,0.45)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 3, padding: 0, overflow: "hidden", boxShadow: TRAVEL_BAR_SHADOW, zIndex: 5, lineHeight: 1, transition: "all 0.15s ease" }}
                 onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.background = TRAVEL_BAR_BG_HOVER; el.style.boxShadow = TRAVEL_BAR_SHADOW_HOVER; el.style.zIndex = "11"; }}
                 onMouseLeave={(e) => { const el = e.currentTarget as HTMLElement; el.style.background = TRAVEL_BAR_BG; el.style.boxShadow = TRAVEL_BAR_SHADOW; el.style.zIndex = "5"; }}
                 title={`🚀 В дороге: ${formatDateRangeFull(tp.start, tp.end)} (${days} ${pluralDays(days)})\nКлик — открыть командировку`}>
