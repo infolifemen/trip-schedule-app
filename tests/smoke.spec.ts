@@ -93,27 +93,36 @@ test("геометрия: одна строка, низ плашек на общ
   expect(rowHeights.sameRow).toBe(true);
 });
 
-test("полоса «в дороге»: светло-серый НЕпрозрачный градиент, без blur", async ({ page }) => {
+test("полоса «в дороге»: оливковая как командировка, без обводки и теней, hover расширяет", async ({ page }) => {
   await openChart(page);
   const travel = page.getByTestId("travel-bar").first();
   const styles = await travel.evaluate((el) => {
     const cs = getComputedStyle(el);
     return {
+      backgroundColor: cs.backgroundColor,
       backgroundImage: cs.backgroundImage,
-      borderTopColor: cs.borderTopColor,
       borderTopStyle: cs.borderTopStyle,
+      boxShadow: cs.boxShadow,
       backdropFilter: cs.backdropFilter,
       color: cs.color,
     };
   });
-  expect(styles.backgroundImage).toContain("linear-gradient");
-  expect(styles.backgroundImage).toContain("rgb(241, 245, 249)"); // #f1f5f9
-  expect(styles.backgroundImage).toContain("rgb(203, 213, 225)"); // #cbd5e1
-  expect(styles.backgroundImage).not.toContain("rgba("); // непрозрачный
-  expect(styles.borderTopStyle).toBe("solid");
-  expect(styles.borderTopColor).toBe("rgb(148, 163, 184)"); // #94a3b8
+  expect(styles.backgroundColor).toBe("rgb(107, 142, 35)"); // #6b8e23 оливковый
+  expect(styles.backgroundImage).toBe("none"); // сплошная плашка, как командировка
+  expect(styles.borderTopStyle).toBe("none"); // без обводки
+  expect(styles.boxShadow).toBe("none"); // без теней
   expect(["none", ""]).toContain(styles.backdropFilter);
-  expect(styles.color).toBe("rgb(51, 65, 85)"); // тёмный текст на светлом
+  expect(styles.color).toBe("rgb(255, 255, 255)"); // белый текст, как у командировки
+  // hover: расширяется scale(1.02) и темнеет — поведение плашки командировки
+  await travel.scrollIntoViewIfNeeded();
+  await travel.hover();
+  await page.waitForTimeout(250); // transition 0.15s
+  const hovered = await travel.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { backgroundColor: cs.backgroundColor, transform: cs.transform };
+  });
+  expect(hovered.backgroundColor).toBe("rgb(85, 107, 47)"); // #556b2f
+  expect(hovered.transform).toBe("matrix(1.02, 0, 0, 1.02, 0, 0)");
 });
 
 test("тултип командировки: полные даты «день месяц год», без имён едущих", async ({ page }) => {
@@ -144,10 +153,17 @@ test("тултип периодов услуг: все периоды, нуме�
   await expect(tipRoot.locator("span", { hasText: /^2$/ }).first()).toBeVisible();
 });
 
-test("ракета с «живым» выхлопом присутствует и анимирована", async ({ page }) => {
+test("человечек идёт (меньше ракеты), дорога уходит под ним", async ({ page }) => {
   await openChart(page);
-  const flame = page.getByTestId("travel-bar").first().locator("svg .tsa-flame-outer");
-  await expect(flame).toHaveCount(1);
-  const anim = await flame.evaluate((el) => getComputedStyle(el).animationName);
-  expect(anim).toBe("tsa-flame-outer");
+  const bar = page.getByTestId("travel-bar").first();
+  const svg = bar.locator("svg").first();
+  // меньше ракеты (была 14×22)
+  expect(await svg.getAttribute("width")).toBe("12");
+  expect(await svg.getAttribute("height")).toBe("14");
+  const leg = bar.locator("svg .tsa-leg-a");
+  const road = bar.locator("svg .tsa-road");
+  await expect(leg).toHaveCount(1);
+  await expect(road).toHaveCount(1);
+  expect(await leg.evaluate((el) => getComputedStyle(el).animationName)).toBe("tsa-leg-a");
+  expect(await road.evaluate((el) => getComputedStyle(el).animationName)).toBe("tsa-road");
 });
