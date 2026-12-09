@@ -4,6 +4,13 @@ export interface Specialist {
   color: string;
 }
 
+// Период в дороге (туда/обратно/переезды) — несколько на командировку
+export interface TravelPeriod {
+  id: string;
+  start: string;             // YYYY-MM-DD
+  end: string;               // YYYY-MM-DD
+}
+
 export interface Trip {
   id: string;
   specialistIds: string[];   // 1-3 специалиста на командировку
@@ -13,6 +20,7 @@ export interface Trip {
   start: string;             // YYYY-MM-DD
   end: string;               // YYYY-MM-DD
   note?: string;
+  travelPeriods?: TravelPeriod[]; // периоды в дороге
 }
 
 // Период оказания услуг (до 6 на объект)

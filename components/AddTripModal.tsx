@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import type { Specialist, Trip, ServicePeriod, ExistingObject } from "@/lib/types";
+import type { Specialist, Trip, ServicePeriod, ExistingObject, TravelPeriod } from "@/lib/types";
 import { X, Plus, Trash2 } from "lucide-react";
 import { toISODate, today } from "@/lib/data";
 
@@ -39,6 +39,21 @@ export function AddTripModal({
     initialTrip?.end || toISODate(new Date(today().getTime() + 7 * 86400000))
   );
   const [note, setNote] = useState(initialTrip?.note || "");
+
+  // === Периоды в дороге (несколько) ===
+  const [travelPeriods, setTravelPeriods] = useState<TravelPeriod[]>(
+    initialTrip?.travelPeriods ? initialTrip.travelPeriods.map(tp => ({ ...tp })) : []
+  );
+
+  const addTravelPeriod = () => {
+    setTravelPeriods(prev => [...prev, { id: `travel-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, start, end: start }]);
+  };
+  const updateTravelPeriod = (id: string, field: "start" | "end", value: string) => {
+    setTravelPeriods(prev => prev.map(tp => tp.id === id ? { ...tp, [field]: value } : tp));
+  };
+  const removeTravelPeriod = (id: string) => {
+    setTravelPeriods(prev => prev.filter(tp => tp.id !== id));
+  };
 
   const [error, setError] = useState("");
 
@@ -112,6 +127,23 @@ export function AddTripModal({
       return;
     }
 
+    // Валидация периодов в дороге
+    const cleanTravel: TravelPeriod[] = [];
+    for (let i = 0; i < travelPeriods.length; i++) {
+      const tp = travelPeriods[i];
+      if (!tp.start && !tp.end) continue; // пустая строка — пропускаем
+      if (!tp.start || !tp.end) {
+        setError(`В дороге (период ${i + 1}): укажите обе даты`);
+        return;
+      }
+      if (new Date(tp.end) < new Date(tp.start)) {
+        setError(`В дороге (период ${i + 1}): дата окончания раньше даты начала`);
+        return;
+      }
+      cleanTravel.push({ id: tp.id, start: tp.start, end: tp.end });
+    }
+    cleanTravel.sort((a, b) => a.start.localeCompare(b.start));
+
     const trip: Trip = {
       id: initialTrip?.id || `trip-${Date.now()}`,
       specialistIds: finalSpecialistIds,
@@ -121,6 +153,7 @@ export function AddTripModal({
       start,
       end,
       note: note.trim() || undefined,
+      travelPeriods: cleanTravel.length > 0 ? cleanTravel : undefined,
     };
 
     let newSpecs: Omit<Specialist, "color">[] | undefined;
@@ -375,6 +408,48 @@ export function AddTripModal({
                   style={inputStyle}
                 />
               </div>
+            </div>
+
+            {/* === В ДОРОГЕ === */}
+            <div>
+              <label style={labelStyle}>🚗 В дороге (периоды в пути)</label>
+              {travelPeriods.length > 0 && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 8 }}>
+                  {travelPeriods.map((tp, i) => (
+                    <div key={tp.id} style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: "#0ea5e9", width: 16, flexShrink: 0, textAlign: "center" }}>{i + 1}</span>
+                      <input
+                        type="date"
+                        value={tp.start}
+                        onChange={(e) => updateTravelPeriod(tp.id, "start", e.target.value)}
+                        style={{ ...inputStyle, padding: "8px 10px" }}
+                      />
+                      <span style={{ color: "#8e8ea0", fontSize: 12, flexShrink: 0 }}>→</span>
+                      <input
+                        type="date"
+                        value={tp.end}
+                        onChange={(e) => updateTravelPeriod(tp.id, "end", e.target.value)}
+                        style={{ ...inputStyle, padding: "8px 10px" }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeTravelPeriod(tp.id)}
+                        title="Удалить период"
+                        style={{ padding: 8, borderRadius: 8, border: "none", background: "transparent", cursor: "pointer", flexShrink: 0 }}
+                      >
+                        <Trash2 size={14} style={{ color: "#ef4444" }} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={addTravelPeriod}
+                style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: "#0ea5e9", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", padding: 0 }}
+              >
+                <Plus size={12} /> Добавить период в дороге
+              </button>
             </div>
 
             {/* === ПРИМЕЧАНИЕ === */}
