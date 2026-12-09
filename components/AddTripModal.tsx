@@ -412,7 +412,7 @@ export function AddTripModal({
 
             {/* === В ДОРОГЕ === */}
             <div>
-              <label style={labelStyle}>🚗 В дороге (периоды в пути)</label>
+              <label style={labelStyle}>🚀 В дороге (периоды в пути)</label>
               {travelPeriods.length > 0 && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 8 }}>
                   {travelPeriods.map((tp, i) => (
