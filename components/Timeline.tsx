@@ -54,7 +54,6 @@ function mergeVacationBars(vacations: Vacation[], rangeStart: Date, specialists:
 }
 
 function ObjectTooltip({ obj, servicePeriods, position }: { obj: TimelineObject; servicePeriods: ServicePeriod[]; position: { top: number; left: number } }) {
-  const formatDateRu = (s: string) => { if (!s) return "—"; const d = parseDate(s); if (isNaN(d.getTime())) return "—"; const months = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]; return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`; };
   const objPeriods = servicePeriods.filter(p => p.objectId === obj.id);
   return (
     <div style={{ position: "fixed", top: position.top, left: position.left + 10, zIndex: 100, background: "rgba(15, 23, 42, 0.96)", backdropFilter: "blur(12px)", borderRadius: 10, padding: "12px 16px", border: "1px solid rgba(255,255,255,0.1)", boxShadow: "0 8px 32px rgba(0,0,0,0.4)", minWidth: 220, maxWidth: 320, fontFamily: "'Inter', -apple-system, sans-serif", pointerEvents: "none" }}>
@@ -69,11 +68,32 @@ function ObjectTooltip({ obj, servicePeriods, position }: { obj: TimelineObject;
           {objPeriods.map((p, i) => (
             <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
               <span style={{ width: 16, height: 16, borderRadius: 4, background: "rgba(37,99,235,0.2)", color: "#60a5fa", fontSize: 9, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{i + 1}</span>
-              <span style={{ fontSize: 11, color: "#e2e8f0" }}>{formatDateRu(p.start)} → {formatDateRu(p.end)}</span>
+              <span style={{ fontSize: 11, color: "#e2e8f0" }}>{formatDateRangeFull(p.start, p.end)}</span>
             </div>
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function ServicePeriodsTooltip({ obj, periods, currentIndex, position }: { obj: TimelineObject; periods: ServicePeriod[]; currentIndex: number; position: { top: number; left: number } }) {
+  return (
+    <div style={{ position: "fixed", top: position.top, left: position.left, zIndex: 100, background: "rgba(15, 23, 42, 0.96)", backdropFilter: "blur(12px)", borderRadius: 10, padding: "12px 16px", border: "1px solid rgba(255,255,255,0.1)", boxShadow: "0 8px 32px rgba(0,0,0,0.4)", minWidth: 240, maxWidth: 380, fontFamily: "'Inter', -apple-system, sans-serif", pointerEvents: "none" }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: "#fff", marginBottom: 8 }}>🛠 Периоды оказания услуг · {obj.city}</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        {periods.map((p, i) => {
+          const active = i === currentIndex;
+          return (
+            <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "3px 6px", borderRadius: 6, background: active ? "rgba(96,165,250,0.22)" : "transparent", border: active ? "1px solid rgba(96,165,250,0.55)" : "1px solid transparent" }}>
+              <span style={{ width: 16, height: 16, borderRadius: 4, background: active ? "#2563eb" : "rgba(37,99,235,0.2)", color: active ? "#fff" : "#60a5fa", fontSize: 9, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{i + 1}</span>
+              <span style={{ fontSize: 11, color: active ? "#fff" : "#cbd5e1", fontWeight: active ? 700 : 400, whiteSpace: "nowrap" }}>{formatDateRangeFull(p.start, p.end)}</span>
+              {active && <span style={{ fontSize: 9, color: "#93c5fd", marginLeft: "auto", paddingLeft: 8 }}>◀ текущий</span>}
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ marginTop: 8, fontSize: 9, color: "#64748b" }}>Клик — изменить период оказания услуг</div>
     </div>
   );
 }
@@ -205,6 +225,7 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
   const totalWidth = range.totalDays * PX_PER_DAY;
   const [tooltipObj, setTooltipObj] = useState<TimelineObject | null>(null);
   const [tooltipPos, setTooltipPos] = useState({ top: 0, left: 0 });
+  const [spTooltip, setSpTooltip] = useState<{ obj: TimelineObject; index: number; top: number; left: number } | null>(null);
   const handleTripClick = useCallback((trip: Trip) => { if (onSelectTrip) onSelectTrip(trip); }, [onSelectTrip]);
   const vacationBars = useMemo(() => mergeVacationBars(vacations, range.start, specialists), [vacations, range.start, specialists]);
 
@@ -252,11 +273,10 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
             return (
               <div key={`sp-glass-${pi}`} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, pointerEvents: "none", zIndex: 2 }}>
                 <div
-                  onClick={() => { if (onEditServicePeriod) onEditServicePeriod(obj.id); }}
+                  onClick={() => { setSpTooltip(null); if (onEditServicePeriod) onEditServicePeriod(obj.id); }}
                   style={{ position: "absolute", top: 6, left: Math.max(startLeft, 0), width: Math.max(width - 2, PX_PER_DAY), height: ROW_HEIGHT - 10, background: "rgba(37,99,235,0.12)", backdropFilter: "blur(2px)", WebkitBackdropFilter: "blur(2px)", border: "1px solid rgba(37,99,235,0.25)", borderRadius: 4, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.3)", cursor: "pointer", pointerEvents: "auto", transition: "all 0.15s ease" }}
-                  onMouseEnter={(e) => { (e.currentTarget).style.background = "rgba(37,99,235,0.22)"; (e.currentTarget).style.borderColor = "rgba(37,99,235,0.5)"; }}
-                  onMouseLeave={(e) => { (e.currentTarget).style.background = "rgba(37,99,235,0.12)"; (e.currentTarget).style.borderColor = "rgba(37,99,235,0.25)"; }}
-                  title="Клик — изменить период оказания услуг"
+                  onMouseEnter={(e) => { (e.currentTarget).style.background = "rgba(37,99,235,0.22)"; (e.currentTarget).style.borderColor = "rgba(37,99,235,0.5)"; const rect = (e.currentTarget as HTMLElement).getBoundingClientRect(); const estH = 90 + objPeriods.length * 26; const top = Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - estH - 8)); const left = Math.max(8, Math.min(rect.left, window.innerWidth - 390)); setSpTooltip({ obj, index: pi, top, left }); }}
+                  onMouseLeave={(e) => { (e.currentTarget).style.background = "rgba(37,99,235,0.12)"; (e.currentTarget).style.borderColor = "rgba(37,99,235,0.25)"; setSpTooltip(null); }}
                 />
               </div>
             );
@@ -266,11 +286,30 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
           {tripBars.map((tb, ti) => {
             const displayName = tb.names.length <= 3 ? tb.names.join(", ") : `${tb.names.slice(0, 2).join(", ")} +${tb.names.length - 2}`;
             return (
-              <button key={`trip-${ti}`} onClick={() => handleTripClick(tb.trip)} style={{ position: "absolute", top: 8, left: tb.left, width: Math.max(tb.width - 2, PX_PER_DAY - 2), height: ROW_HEIGHT - 12, background: TRIP_BAR_COLOR, border: "none", borderRadius: 5, color: "#fff", fontSize: 11, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", overflow: "hidden", boxShadow: `0 2px 4px ${TRIP_BAR_COLOR}30`, transition: "all 0.15s ease", zIndex: 4 }} onMouseEnter={(e) => { (e.currentTarget).style.background = TRIP_BAR_HOVER; (e.currentTarget).style.transform = "scale(1.02)"; (e.currentTarget).style.zIndex = "10"; }} onMouseLeave={(e) => { (e.currentTarget).style.background = TRIP_BAR_COLOR; (e.currentTarget).style.transform = "scale(1)"; (e.currentTarget).style.zIndex = "4"; }} title={tb.names.join(", ") + ": " + formatDateRangeFull(tb.trip.start, tb.trip.end) + (tb.trip.travelPeriods && tb.trip.travelPeriods.length > 0 ? "\n🚗 В дороге: " + tb.trip.travelPeriods.map(tp => { const days = diffDays(parseDate(tp.start), parseDate(tp.end)) + 1; return `${formatDateRangeFull(tp.start, tp.end)} (${days} ${pluralDays(days)})`; }).join("; ") : "")}>
+              <button key={`trip-${ti}`} onClick={() => handleTripClick(tb.trip)} style={{ position: "absolute", top: 8, left: tb.left, width: Math.max(tb.width - 2, PX_PER_DAY - 2), height: ROW_HEIGHT - 12, background: TRIP_BAR_COLOR, border: "none", borderRadius: 5, color: "#fff", fontSize: 11, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", overflow: "hidden", boxShadow: `0 2px 4px ${TRIP_BAR_COLOR}30`, transition: "all 0.15s ease", zIndex: 4 }} onMouseEnter={(e) => { (e.currentTarget).style.background = TRIP_BAR_HOVER; (e.currentTarget).style.transform = "scale(1.02)"; (e.currentTarget).style.zIndex = "10"; }} onMouseLeave={(e) => { (e.currentTarget).style.background = TRIP_BAR_COLOR; (e.currentTarget).style.transform = "scale(1)"; (e.currentTarget).style.zIndex = "4"; }} title={"Командировка: " + formatDateRangeFull(tb.trip.start, tb.trip.end) + (tb.trip.travelPeriods && tb.trip.travelPeriods.length > 0 ? "\n🚗 В дороге: " + tb.trip.travelPeriods.map(tp => { const days = diffDays(parseDate(tp.start), parseDate(tp.end)) + 1; return `${formatDateRangeFull(tp.start, tp.end)} (${days} ${pluralDays(days)})`; }).join("; ") : "")}>
                 <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{displayName}</span>
               </button>
             );
           })}
+
+          {/* === СЛОЙ 2b (z-5): Периоды в дороге (🚗) — тонкие полосы внизу строки, видны всегда === */}
+          {sortedTrips.flatMap((trip, ti) => (trip.travelPeriods || []).map((tp, tpi) => {
+            const tpStart = parseDate(tp.start); const tpEnd = parseDate(tp.end);
+            const left = diffDays(range.start, tpStart) * PX_PER_DAY;
+            const width = (diffDays(tpStart, tpEnd) + 1) * PX_PER_DAY;
+            if (left + width < 0 || left > totalWidth) return null;
+            const days = diffDays(tpStart, tpEnd) + 1;
+            return (
+              <div key={`travel-${ti}-${tpi}`} role="button" tabIndex={0}
+                onClick={() => handleTripClick(trip)}
+                style={{ position: "absolute", top: ROW_HEIGHT - 13, left: Math.max(left, 0), width: Math.max(width - 2, 14), height: 12, background: "#0d9488", border: "1px solid rgba(255,255,255,0.65)", borderRadius: 4, color: "#fff", fontSize: 9, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, overflow: "hidden", boxShadow: "0 1px 3px rgba(13,148,136,0.4)", zIndex: 5, lineHeight: 1, transition: "all 0.15s ease" }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "#0f766e"; (e.currentTarget as HTMLElement).style.zIndex = "11"; }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "#0d9488"; (e.currentTarget as HTMLElement).style.zIndex = "5"; }}
+                title={`🚗 В дороге: ${formatDateRangeFull(tp.start, tp.end)} (${days} ${pluralDays(days)})\nКлик — открыть командировку`}>
+                <span style={{ whiteSpace: "nowrap" }}>{width >= 60 ? `🚗 ${days} ${pluralDays(days)}` : "🚗"}</span>
+              </div>
+            );
+          }))}
 
           {/* === СЛОЙ 3 (z-10): ТОЛЬКО маркеры начала/конца услуг === */}
           {objPeriods.map((period, pi) => {
@@ -306,7 +345,7 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
             const trStart = parseDate(tr.start); const trEnd = parseDate(tr.end); const left = diffDays(range.start, trStart) * PX_PER_DAY; const width = (diffDays(trStart, trEnd) + 1) * PX_PER_DAY; const spec = specialists.find(s => s.id === tr.specialistId);
             if (left + width < 0 || left > totalWidth) return null;
             return (
-              <div key={tr.id} style={{ position: "absolute", top: 8, left: Math.max(left, 0), width: Math.max(width - 2, PX_PER_DAY), height: ROW_HEIGHT - 12, background: TRAINING_BAR_COLOR, border: "none", borderRadius: 5, color: "#fff", fontSize: 11, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", overflow: "hidden", boxShadow: `0 2px 4px ${TRAINING_BAR_COLOR}30`, zIndex: 4, opacity: 0.9, cursor: "pointer" }} title={`📚 ${spec?.name || tr.specialistId}: ${tr.title} (${tr.start} → ${tr.end}) — клик=редактировать, ПКМ=удалить`} onClick={() => { if (onEditTraining) onEditTraining(tr); }} onContextMenu={(e) => { e.preventDefault(); if (onDeleteTraining && confirm(`Удалить обучение «${tr.title}»?`)) onDeleteTraining(tr.id); }}>
+              <div key={tr.id} style={{ position: "absolute", top: 8, left: Math.max(left, 0), width: Math.max(width - 2, PX_PER_DAY), height: ROW_HEIGHT - 12, background: TRAINING_BAR_COLOR, border: "none", borderRadius: 5, color: "#fff", fontSize: 11, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", overflow: "hidden", boxShadow: `0 2px 4px ${TRAINING_BAR_COLOR}30`, zIndex: 4, opacity: 0.9, cursor: "pointer" }} title={`📚 ${spec?.name || tr.specialistId}: ${tr.title} (${formatDateRangeFull(tr.start, tr.end)}) — клик=редактировать, ПКМ=удалить`} onClick={() => { if (onEditTraining) onEditTraining(tr); }} onContextMenu={(e) => { e.preventDefault(); if (onDeleteTraining && confirm(`Удалить обучение «${tr.title}»?`)) onDeleteTraining(tr.id); }}>
                 <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>📚 {spec?.name || tr.specialistId}</span>
               </div>
             );
@@ -338,6 +377,7 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
   return (
     <div style={{ background: BG, position: "relative", fontFamily: "'Inter', -apple-system, sans-serif" }}>
       {tooltipObj && <ObjectTooltip obj={tooltipObj} servicePeriods={servicePeriods} position={tooltipPos} />}
+      {spTooltip && <ServicePeriodsTooltip obj={spTooltip.obj} periods={servicePeriods.filter(p => p.objectId === spTooltip.obj.id)} currentIndex={spTooltip.index} position={{ top: spTooltip.top, left: spTooltip.left }} />}
       <div style={{ minWidth: leftColWidth + totalWidth }}>
           {/* zIndex: 30 — выше fixed тулбара (z-20), столбца объектов (z-25) и плашек (z-22). Строка дат НАЕЗЖАЕТ на всё, закрывая и тулбар, и столбец, и плашки. top: 0 — прилипает к самому верху viewport. */}
           <div style={{ position: "sticky", top: 0, zIndex: 30, display: "flex", height: HEADER_HEIGHT, borderBottom: `1px solid ${BORDER}`, background: "rgba(255,255,255,0.98)" }}>
