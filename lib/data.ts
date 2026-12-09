@@ -55,6 +55,9 @@ export const SEED_DATA: AppData = { specialists: SEED_SPECIALISTS, trips: SEED_T
 export function parseDate(s: string): Date { if (!s || typeof s !== "string") return new Date(); const parts = s.split("-").map(Number); if (parts.length !== 3 || parts.some(isNaN)) return new Date(); const [y, m, d] = parts; const date = new Date(y, m - 1, d); return isNaN(date.getTime()) ? new Date() : date; }
 export function formatDate(s: string): string { if (!s || typeof s !== "string") return "—"; const d = parseDate(s); if (isNaN(d.getTime())) return "—"; const months = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]; return `${d.getDate()} ${months[d.getMonth()]}`; }
 export function formatDateRange(start: string, end: string): string { return `${formatDate(start)} — ${formatDate(end)}`; }
+export function formatDateFull(s: string): string { if (!s || typeof s !== "string") return "—"; const d = parseDate(s); if (isNaN(d.getTime())) return "—"; const months = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]; return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`; }
+export function formatDateRangeFull(start: string, end: string): string { return `${formatDateFull(start)} — ${formatDateFull(end)}`; }
+export function pluralDays(n: number): string { const m10 = n % 10, m100 = n % 100; if (m10 === 1 && m100 !== 11) return "день"; if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return "дня"; return "дней"; }
 export function diffDays(a: Date, b: Date): number { const ms = b.getTime() - a.getTime(); return Math.round(ms / 86400000); }
 export function addDays(date: Date, days: number): Date { const d = new Date(date); d.setDate(d.getDate() + days); return d; }
 export function startOfMonth(date: Date): Date { return new Date(date.getFullYear(), date.getMonth(), 1); }

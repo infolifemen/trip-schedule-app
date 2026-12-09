@@ -1,8 +1,8 @@
 "use client";
 
 import type { Specialist, Trip, ServicePeriod } from "@/lib/types";
-import { X, Edit3, Trash2, MapPin, Calendar, Briefcase, FileText, Cpu, Users } from "lucide-react";
-import { formatDateRange, parseDate } from "@/lib/data";
+import { X, Edit3, Trash2, MapPin, Calendar, Briefcase, FileText, Cpu, Users, Car } from "lucide-react";
+import { formatDateRange, parseDate, formatDateFull, diffDays, pluralDays } from "@/lib/data";
 
 interface TripDetailsModalProps {
   trip: Trip;
@@ -165,6 +165,32 @@ export function TripDetailsModal({
               </div>
             </div>
           </div>
+
+          {/* В дороге */}
+          {trip.travelPeriods && trip.travelPeriods.length > 0 && (
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+              <Car size={18} style={{ color: "#0ea5e9", marginTop: 2, flexShrink: 0 }} />
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 10, color: "#8e8ea0", textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: 600 }}>В дороге</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 4 }}>
+                  {trip.travelPeriods.map((tp, i) => {
+                    const days = diffDays(parseDate(tp.start), parseDate(tp.end)) + 1;
+                    return (
+                      <div key={tp.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#1a1a2e" }}>
+                        <span style={{ width: 18, height: 18, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, background: "rgba(14,165,233,0.12)", color: "#0ea5e9", flexShrink: 0 }}>{i + 1}</span>
+                        <span style={{ fontWeight: 500 }}>{formatDateFull(tp.start)} — {formatDateFull(tp.end)}</span>
+                        <span style={{ fontSize: 11, color: "#8e8ea0", whiteSpace: "nowrap" }}>· {days} {pluralDays(days)}</span>
+                      </div>
+                    );
+                  })}
+                  {trip.travelPeriods.length > 1 && (() => {
+                    const total = trip.travelPeriods!.reduce((sum, tp) => sum + diffDays(parseDate(tp.start), parseDate(tp.end)) + 1, 0);
+                    return <div style={{ fontSize: 12, fontWeight: 600, color: "#0ea5e9", marginTop: 2 }}>Всего в дороге: {total} {pluralDays(total)}</div>;
+                  })()}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Примечание */}
           {trip.note && (
