@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useMemo, useEffect, useCallback, useState, useId } from "react";
+import { memo, useMemo, useEffect, useCallback, useState } from "react";
 import type { Specialist, Trip, TimelineObject, ServicePeriod, Vacation, Training } from "@/lib/types";
 import { parseDate, diffDays, addDays, startOfMonth, today, formatDateRangeFull, pluralDays } from "@/lib/data";
 
@@ -14,7 +14,7 @@ interface TimelineProps {
 
 const PX_PER_DAY = 24; const ROW_HEIGHT = 40; const LEFT_COL_MIN = 100; const LEFT_COL_MAX = 320; const LEFT_COL_PADDING = 36; const HEADER_HEIGHT = 64;
 const TRIP_BAR_H = ROW_HEIGHT - 12; const TRAVEL_BAR_H = Math.round(TRIP_BAR_H * 0.95); const BAR_BOTTOM = ROW_HEIGHT - 4; // общая нижняя базовая линия плашек командировок/услуг/дороги (8+28=36, 6+30=36)
-const TRAVEL_BAR_BG = "linear-gradient(135deg, #f1f5f9, #cbd5e1)"; const TRAVEL_BAR_BG_HOVER = "linear-gradient(135deg, #e2e8f0, #b8c4d4)"; const TRAVEL_BAR_SHADOW = "0 2px 8px rgba(100,116,139,0.28), inset 0 1px 0 rgba(255,255,255,0.85)"; const TRAVEL_BAR_SHADOW_HOVER = "0 3px 12px rgba(100,116,139,0.45), inset 0 1px 0 rgba(255,255,255,0.9)";
+const TRAVEL_BAR_COLOR = "#6b8e23"; const TRAVEL_BAR_HOVER = "#556b2f"; // оливковый: стиль как у плашки командировки, но без обводки и теней
 const TRIP_BAR_COLOR = "#2563eb"; const TRIP_BAR_HOVER = "#1d4ed8"; const MARKER_START_COLOR = "#16a34a"; const MARKER_END_COLOR = "#dc2626";
 const BG = "#f0eeeb"; const CARD_BG = "rgba(255,255,255,0.98)"; const BORDER = "rgba(0,0,0,0.06)"; const TEXT_DIM = "#5a5a72"; const TEXT_BRIGHT = "#1a1a2e";
 const ARCHIVED_BG = "rgba(245,158,11,0.06)"; const VACATION_GLASS = "rgba(245, 158, 11, 0.25)"; const TRAINING_BAR_COLOR = "#8b5cf6";
@@ -101,34 +101,24 @@ function ServicePeriodsTooltip({ obj, periods, currentIndex, position }: { obj: 
   );
 }
 
-// Ракета с «живым» выхлопом для полос «в дороге» (анимация пламени — CSS-классы tsa-* в <style> Timeline)
-function TravelRocket() {
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const flameId = `tsaFlame${uid}`; const coreId = `tsaCore${uid}`;
+// Идущий человечек для полос «в дороге»: ноги/руки в шаге + дорога, уходящая под ним (CSS-классы tsa-* в <style> Timeline).
+// Меньше ракеты (была 14×22): 12×14, белый на оливковом.
+function TravelWalker() {
   return (
-    <svg width="14" height="22" viewBox="0 0 14 22" fill="none" aria-hidden="true" style={{ flexShrink: 0, display: "block", overflow: "visible" }}>
-      <defs>
-        <linearGradient id={flameId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fbbf24" />
-          <stop offset="55%" stopColor="#f97316" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#f97316" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id={coreId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff7ed" />
-          <stop offset="100%" stopColor="#fde68a" stopOpacity="0.1" />
-        </linearGradient>
-      </defs>
-      {/* Выхлоп: внешнее пламя + ядро + искры */}
-      <path className="tsa-flame-outer" d="M7 13.2 C9.1 14.6 8.8 17.4 7 21.4 C5.2 17.4 4.9 14.6 7 13.2 Z" fill={`url(#${flameId})`} />
-      <path className="tsa-flame-core" d="M7 13.4 C8 14.4 7.9 16.2 7 18.6 C6.1 16.2 6 14.4 7 13.4 Z" fill={`url(#${coreId})`} />
-      <circle className="tsa-spark" cx="5.4" cy="16.5" r="0.7" fill="#fbbf24" />
-      <circle className="tsa-spark2" cx="8.6" cy="17" r="0.6" fill="#fde68a" />
-      {/* Корпус ракеты */}
-      <path d="M7 0.6 C9.3 2.6 9.9 5.2 9.9 8 L9.9 11.2 L4.1 11.2 L4.1 8 C4.1 5.2 4.7 2.6 7 0.6 Z" fill="#475569" stroke="rgba(15,23,42,0.55)" strokeWidth="0.5" />
-      <path d="M4.1 8.4 L1.6 12.6 L4.1 11.4 Z" fill="#334155" />
-      <path d="M9.9 8.4 L12.4 12.6 L9.9 11.4 Z" fill="#334155" />
-      <circle cx="7" cy="6.4" r="1.7" fill="#38bdf8" stroke="#e2e8f0" strokeWidth="0.8" />
-      <rect x="5.3" y="11.2" width="3.4" height="1.6" rx="0.5" fill="#1e293b" />
+    <svg width="12" height="14" viewBox="0 0 12 14" fill="none" aria-hidden="true" style={{ flexShrink: 0, display: "block", overflow: "visible" }}>
+      {/* Дорога: пунктир ползёт влево — уходит под идущим человечком */}
+      <line className="tsa-road" x1="0.6" y1="12.9" x2="11.4" y2="12.9" stroke="rgba(255,255,255,0.65)" strokeWidth="1.1" strokeDasharray="2.2 2.2" />
+      <g className="tsa-walker">
+        {/* Дальние рука/нога (чуть бледнее — за корпусом) */}
+        <line className="tsa-arm-b" x1="6.55" y1="4.6" x2="6.55" y2="7.3" stroke="rgba(255,255,255,0.75)" strokeWidth="1.1" strokeLinecap="round" />
+        <line className="tsa-leg-b" x1="6.4" y1="7.7" x2="6.4" y2="12.2" stroke="rgba(255,255,255,0.75)" strokeWidth="1.3" strokeLinecap="round" />
+        {/* Голова и корпус (лёгкий наклон вперёд) */}
+        <circle cx="6.7" cy="2" r="1.5" fill="#fff" />
+        <line x1="6.6" y1="3.8" x2="6.4" y2="7.7" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
+        {/* Ближние рука/нога */}
+        <line className="tsa-arm-a" x1="6.55" y1="4.6" x2="6.55" y2="7.3" stroke="#fff" strokeWidth="1.1" strokeLinecap="round" />
+        <line className="tsa-leg-a" x1="6.4" y1="7.7" x2="6.4" y2="12.2" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" />
+      </g>
     </svg>
   );
 }
@@ -322,13 +312,13 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
           {tripBars.map((tb, ti) => {
             const displayName = tb.names.length <= 3 ? tb.names.join(", ") : `${tb.names.slice(0, 2).join(", ")} +${tb.names.length - 2}`;
             return (
-              <button key={`trip-${ti}`} data-testid="trip-bar" onClick={() => handleTripClick(tb.trip)} style={{ position: "absolute", top: 8, left: tb.left, width: Math.max(tb.width - 2, PX_PER_DAY - 2), height: TRIP_BAR_H, background: TRIP_BAR_COLOR, border: "none", borderRadius: 5, color: "#fff", fontSize: 11, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", overflow: "hidden", boxShadow: `0 2px 4px ${TRIP_BAR_COLOR}30`, transition: "all 0.15s ease", zIndex: 4 }} onMouseEnter={(e) => { (e.currentTarget).style.background = TRIP_BAR_HOVER; (e.currentTarget).style.transform = "scale(1.02)"; (e.currentTarget).style.zIndex = "10"; }} onMouseLeave={(e) => { (e.currentTarget).style.background = TRIP_BAR_COLOR; (e.currentTarget).style.transform = "scale(1)"; (e.currentTarget).style.zIndex = "4"; }} title={"Командировка: " + formatDateRangeFull(tb.trip.start, tb.trip.end) + (tb.trip.travelPeriods && tb.trip.travelPeriods.length > 0 ? "\n🚀 В дороге: " + tb.trip.travelPeriods.map(tp => { const days = diffDays(parseDate(tp.start), parseDate(tp.end)) + 1; return `${formatDateRangeFull(tp.start, tp.end)} (${days} ${pluralDays(days)})`; }).join("; ") : "")}>
+              <button key={`trip-${ti}`} data-testid="trip-bar" onClick={() => handleTripClick(tb.trip)} style={{ position: "absolute", top: 8, left: tb.left, width: Math.max(tb.width - 2, PX_PER_DAY - 2), height: TRIP_BAR_H, background: TRIP_BAR_COLOR, border: "none", borderRadius: 5, color: "#fff", fontSize: 11, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", overflow: "hidden", boxShadow: `0 2px 4px ${TRIP_BAR_COLOR}30`, transition: "all 0.15s ease", zIndex: 4 }} onMouseEnter={(e) => { (e.currentTarget).style.background = TRIP_BAR_HOVER; (e.currentTarget).style.transform = "scale(1.02)"; (e.currentTarget).style.zIndex = "10"; }} onMouseLeave={(e) => { (e.currentTarget).style.background = TRIP_BAR_COLOR; (e.currentTarget).style.transform = "scale(1)"; (e.currentTarget).style.zIndex = "4"; }} title={"Командировка: " + formatDateRangeFull(tb.trip.start, tb.trip.end) + (tb.trip.travelPeriods && tb.trip.travelPeriods.length > 0 ? "\n🚶 В дороге: " + tb.trip.travelPeriods.map(tp => { const days = diffDays(parseDate(tp.start), parseDate(tp.end)) + 1; return `${formatDateRangeFull(tp.start, tp.end)} (${days} ${pluralDays(days)})`; }).join("; ") : "")}>
                 <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{displayName}</span>
               </button>
             );
           })}
 
-          {/* === СЛОЙ 2b (z-5): Периоды в дороге (🚀) — в ОДНОЙ строке с командировками, выравнивание по НИЗУ плашек (общая база BAR_BOTTOM), непрозрачный светло-серый градиент, высота ~95% от плашки командировки === */}
+          {/* === СЛОЙ 2b (z-5): Периоды в дороге (🚶) — в ОДНОЙ строке с командировками, выравнивание по НИЗУ плашек (общая база BAR_BOTTOM), оливковая плашка в стиле командировки (без обводки и теней, hover scale), высота ~95% === */}
           {sortedTrips.flatMap((trip, ti) => (trip.travelPeriods || []).map((tp, tpi) => {
             const tpStart = parseDate(tp.start); const tpEnd = parseDate(tp.end);
             const left = diffDays(range.start, tpStart) * PX_PER_DAY;
@@ -338,11 +328,11 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
             return (
               <div key={`travel-${ti}-${tpi}`} role="button" tabIndex={0} data-testid="travel-bar"
                 onClick={() => handleTripClick(trip)}
-                style={{ position: "absolute", top: BAR_BOTTOM - TRAVEL_BAR_H, left: Math.max(left, 0), width: Math.max(width - 2, 16), height: TRAVEL_BAR_H, background: TRAVEL_BAR_BG, border: "1px solid #94a3b8", borderRadius: 5, color: "#334155", fontSize: 11, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", textShadow: "0 1px 0 rgba(255,255,255,0.7)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 3, padding: 0, overflow: "hidden", boxShadow: TRAVEL_BAR_SHADOW, zIndex: 5, lineHeight: 1, transition: "all 0.15s ease" }}
-                onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.background = TRAVEL_BAR_BG_HOVER; el.style.boxShadow = TRAVEL_BAR_SHADOW_HOVER; el.style.zIndex = "11"; }}
-                onMouseLeave={(e) => { const el = e.currentTarget as HTMLElement; el.style.background = TRAVEL_BAR_BG; el.style.boxShadow = TRAVEL_BAR_SHADOW; el.style.zIndex = "5"; }}
-                title={`🚀 В дороге: ${formatDateRangeFull(tp.start, tp.end)} (${days} ${pluralDays(days)})\nКлик — открыть командировку`}>
-                <TravelRocket />
+                style={{ position: "absolute", top: BAR_BOTTOM - TRAVEL_BAR_H, left: Math.max(left, 0), width: Math.max(width - 2, 16), height: TRAVEL_BAR_H, background: TRAVEL_BAR_COLOR, border: "none", borderRadius: 5, color: "#fff", fontSize: 11, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 3, padding: 0, overflow: "hidden", boxShadow: "none", zIndex: 5, lineHeight: 1, transition: "all 0.15s ease" }}
+                onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.background = TRAVEL_BAR_HOVER; el.style.transform = "scale(1.02)"; el.style.zIndex = "11"; }}
+                onMouseLeave={(e) => { const el = e.currentTarget as HTMLElement; el.style.background = TRAVEL_BAR_COLOR; el.style.transform = "scale(1)"; el.style.zIndex = "5"; }}
+                title={`🚶 В дороге: ${formatDateRangeFull(tp.start, tp.end)} (${days} ${pluralDays(days)})\nКлик — открыть командировку`}>
+                <TravelWalker />
                 {width >= 60 && <span style={{ whiteSpace: "nowrap" }}>{days} {pluralDays(days)}</span>}
               </div>
             );
@@ -414,14 +404,19 @@ export function Timeline({ specialists, trips, servicePeriods = [], vacations = 
   return (
     <div style={{ background: BG, position: "relative", fontFamily: "'Inter', -apple-system, sans-serif" }}>
       <style>{`
-        @keyframes tsa-flame-outer { 0%,100% { transform: scaleY(0.72) scaleX(0.92); opacity: 0.85; } 50% { transform: scaleY(1.18) scaleX(1.06); opacity: 1; } }
-        @keyframes tsa-flame-core { 0%,100% { transform: scaleY(0.65); opacity: 0.9; } 50% { transform: scaleY(1.25); opacity: 1; } }
-        @keyframes tsa-spark { 0% { transform: translateY(0); opacity: 0.9; } 100% { transform: translateY(6px); opacity: 0; } }
-        .tsa-flame-outer { transform-box: fill-box; transform-origin: 50% 0%; animation: tsa-flame-outer 0.32s ease-in-out infinite; }
-        .tsa-flame-core { transform-box: fill-box; transform-origin: 50% 0%; animation: tsa-flame-core 0.24s ease-in-out infinite 0.1s; }
-        .tsa-spark { animation: tsa-spark 0.55s linear infinite; }
-        .tsa-spark2 { animation: tsa-spark 0.55s linear infinite 0.28s; }
-        @media (prefers-reduced-motion: reduce) { .tsa-flame-outer, .tsa-flame-core, .tsa-spark, .tsa-spark2 { animation: none; } }
+        @keyframes tsa-leg-a { 0%,100% { transform: rotate(26deg); } 50% { transform: rotate(-26deg); } }
+        @keyframes tsa-leg-b { 0%,100% { transform: rotate(-26deg); } 50% { transform: rotate(26deg); } }
+        @keyframes tsa-arm-a { 0%,100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
+        @keyframes tsa-arm-b { 0%,100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
+        @keyframes tsa-road { 0% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 4.4; } }
+        @keyframes tsa-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-0.4px); } }
+        .tsa-leg-a { transform-box: view-box; transform-origin: 6.4px 7.7px; animation: tsa-leg-a 0.45s ease-in-out infinite; }
+        .tsa-leg-b { transform-box: view-box; transform-origin: 6.4px 7.7px; animation: tsa-leg-b 0.45s ease-in-out infinite; }
+        .tsa-arm-a { transform-box: view-box; transform-origin: 6.55px 4.6px; animation: tsa-arm-a 0.45s ease-in-out infinite; }
+        .tsa-arm-b { transform-box: view-box; transform-origin: 6.55px 4.6px; animation: tsa-arm-b 0.45s ease-in-out infinite; }
+        .tsa-road { animation: tsa-road 0.45s linear infinite; }
+        .tsa-walker { animation: tsa-bob 0.225s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .tsa-leg-a, .tsa-leg-b, .tsa-arm-a, .tsa-arm-b, .tsa-road, .tsa-walker { animation: none; } }
       `}</style>
       {tooltipObj && <ObjectTooltip obj={tooltipObj} servicePeriods={servicePeriods} position={tooltipPos} />}
       {spTooltip && <ServicePeriodsTooltip obj={spTooltip.obj} periods={servicePeriods.filter(p => p.objectId === spTooltip.obj.id)} currentIndex={spTooltip.index} position={{ top: spTooltip.top, left: spTooltip.left }} />}
